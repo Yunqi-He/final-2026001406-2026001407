@@ -1,0 +1,16 @@
+[
+ {"id":1,"title":"Breiman (2001). Random Forests. Machine Learning 45, 5-32.","url":"https://doi.org/10.1023/A:1010933404324"},
+ {"id":2,"title":"Wright & Ziegler (2017). ranger: A Fast Implementation of Random Forests for High Dimensional Data in C++ and R. JSS 77(1).","url":"https://www.jstatsoft.org/article/view/v077i01"},
+ {"id":3,"title":"Kursa & Piwoński (2026). fru: Fast random forest implementation. SoftwareX 35, 102918.","url":"https://doi.org/10.1016/j.softx.2026.102918"},
+ {"id":4,"title":"fru 1.0.1 CRAN package and reference manual (published 2026-11-16).","url":"https://cran.r-project.org/web/packages/fru/index.html"},
+ {"id":5,"title":"ranger reference: class weights, Hellinger and ExtraTrees split rules, leaf controls.","url":"https://imbs-hl.github.io/ranger/reference/ranger.html"},
+ {"id":6,"title":"Chen, Liaw & Breiman (2004). Using Random Forest to Learn Imbalanced Data. Technical Report 666.","url":"https://statistics.berkeley.edu/tech-reports/666"},
+ {"id":7,"title":"imbalanced-learn: BalancedRandomForestClassifier, stable reference.","url":"https://imbalanced-learn.org/stable/references/generated/imblearn.ensemble.BalancedRandomForestClassifier.html"},
+ {"id":8,"title":"imbalanced-learn: SMOTENC for nominal and continuous features.","url":"https://imbalanced-learn.org/stable/references/generated/imblearn.over_sampling.SMOTENC.html"},
+ {"id":9,"title":"scikit-learn: RandomForestClassifier and balanced class weights.","url":"https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html"},
+ {"id":10,"title":"scikit-learn: Tuning the decision threshold for class prediction.","url":"https://scikit-learn.org/stable/modules/classification_threshold.html"},
+ {"id":11,"title":"NVIDIA cuML: RandomForestClassifier, quantile split approximation and n_bins.","url":"https://docs.nvidia.com/cuml/latest/api/generated/cuml.ensemble.RandomForestClassifier/"},
+ {"id":12,"title":"UCI: Default of Credit Card Clients, 30,000 observations, 23 original explanatory variables.","url":"https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients"},
+ {"id":13,"title":"CRAN Rborist: extensible, parallelizable random forest implementation.","url":"https://cran.r-project.org/web/packages/Rborist/index.html"},
+ {"id":14,"title":"Intel oneDAL: Decision Forest, histogram split methods.","url":"https://www.intel.com/content/www/us/en/docs/onedal/developer-guide-reference/2024-0/decision-forest-001.html"}
+]
