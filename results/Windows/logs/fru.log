@@ -1,0 +1,30 @@
+native ranger_vote_full 4t fit=8.840
+native fru_vote 1t fit=33.610
+native fru_vote 8t fit=5.020
+native fru_vote 4t fit=7.860
+native ranger_vote_full 8t fit=8.590
+Growing trees.. Progress: 61%. Estimated remaining time: 19 seconds.
+native ranger_vote_full 1t fit=51.270
+native fru_vote 8t fit=4.960
+native fru_vote 1t fit=33.810
+Growing trees.. Progress: 58%. Estimated remaining time: 22 seconds.
+native ranger_vote_full 1t fit=49.110
+native ranger_vote_full 4t fit=12.120
+native fru_vote 4t fit=7.400
+native ranger_vote_full 8t fit=7.780
+native fru_vote 1t fit=13.120
+native fru_vote 8t fit=1.660
+native fru_vote 4t fit=2.720
+native ranger_vote_full 4t fit=3.910
+native ranger_vote_full 8t fit=2.560
+native ranger_vote_full 1t fit=16.530
+native quality fru_vote 20261111 AP=0.5542
+native quality ranger_vote_full 20261111 AP=0.5563
+native quality fru_vote 20261112 AP=0.5554
+native quality ranger_vote_full 20261112 AP=0.5522
+native quality fru_vote 20261113 AP=0.5542
+native quality ranger_vote_full 20261113 AP=0.5558
+native quality fru_vote 20261114 AP=0.5558
+native quality ranger_vote_full 20261114 AP=0.5541
+native quality fru_vote 20261115 AP=0.5550
+native quality ranger_vote_full 20261115 AP=0.5557

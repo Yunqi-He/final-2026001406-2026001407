@@ -1,0 +1,10 @@
+{
+  "primary": "mean validation AP",
+  "winner": "ranger_gini",
+  "cost_primary": "mean validation cost at validation-selected threshold, cFN=5,cFP=1",
+  "cost_winner": "custom_tuned",
+  "training_positive_prior": 0.2212222222222222,
+  "all_methods": 18,
+  "seeds": 5,
+  "note": "Test data were present in the inherited project; this is not a pristine external holdout."
+}

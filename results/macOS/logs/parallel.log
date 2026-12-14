@@ -1,0 +1,21 @@
+Warning message:
+package ‘Rcpp’ was built under R version 4.6.1 
+[1/5] Compiling src/rf_openmp.cpp with OpenMP...
+      Compiled successfully in 0.01 s
+[2/5] Loading UCI Credit Card Default dataset & quantile binning (bins=32)...
+      Train: 18000 rows x 29 cols (default rate 22.12%) | Test: 6000 rows (default rate 22.12%)
+[3/5] Warmup run (20 trees)...
+[4/5] Running Experiment 1: Serial vs Parallel Correctness & RNG Control (T = 500)...
+      Experiment 1 done. Saved results/exp1_rng_correctness.csv
+[5/5] Running Experiment 2: Parallel Efficiency & Load Balancing (static vs dynamic)...
+      Finished T= 500 | repeat 1/5
+      Finished T= 500 | repeat 2/5
+      Finished T= 500 | repeat 3/5
+      Finished T= 500 | repeat 4/5
+      Finished T= 500 | repeat 5/5
+      Finished T=1000 | repeat 1/5
+      Finished T=1000 | repeat 2/5
+      Finished T=1000 | repeat 3/5
+      Finished T=1000 | repeat 4/5
+      Finished T=1000 | repeat 5/5
+All experiments completed successfully!

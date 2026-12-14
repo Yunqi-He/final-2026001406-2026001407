@@ -1,0 +1,19 @@
+Warning message:
+package ‘Rcpp’ was built under R version 4.6.1 
+[1/4] Compiling updated src/rf_openmp.cpp (with Weighted Gini)...
+[2/4] Comparing Standard RF vs Oversampling vs Weighted Gini (unbiased & weighted leaf)...
+                                       method train_rows fit_8t_median_sec
+1                     1. Standard RF (w1=1.0)      18000         0.2000461
+2              2. Oversampling 1:1 (n=28,036)      28036         0.3124633
+3     3. Weighted Gini + Weighted Leaf (w1=3)      18000         0.2078195
+4   4. Weighted Gini + Unweighted Leaf (w1=3)      18000         0.2079860
+5 5. Weighted Gini + Unweighted Leaf (w1=3.5)      18000         0.2089670
+    roc_auc     brier recall_05     f1_05 cost_at_05 cost_at_opt
+1 0.7830055 0.1339091 0.3609646 0.4659533       4490        3309
+2 0.7836048 0.1566991 0.5636775 0.5443959       3568        3351
+3 0.7849380 0.1466543 0.5169555 0.5435816       3716        3273
+4 0.7839173 0.1337214 0.3556895 0.4661728       4501        3358
+5 0.7848573 0.1335966 0.3571967 0.4674556       4492        3291
+[3/4] Running Pareto frontier scan (8 weights: 1.0 to 5.0) in Serial vs 8-Thread OpenMP...
+[4/4] Frontier scan (8 weights x 500 trees): Serial = 11.04 s | 8-Thread OpenMP = 1.85 s (Speedup = 5.97x)
+Experiment 5 completed successfully!

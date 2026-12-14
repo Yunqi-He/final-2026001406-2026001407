@@ -1,0 +1,9 @@
+PASS: synthetic example, serial/4-thread max probability difference = 0
+ROC-AUC = 0.9433; AP = 0.8963; Brier = 0.0849
+  y probability
+1 1  0.74318452
+2 0  0.05350198
+3 0  0.01945617
+4 0  0.10695437
+5 1  0.14467262
+6 0  0.00500000

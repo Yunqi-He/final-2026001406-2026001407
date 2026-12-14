@@ -1,0 +1,25 @@
+{
+  "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:11:29) [Clang 20.1.8 ]",
+  "executable": "/opt/anaconda3/bin/python",
+  "platform": "macOS-26.5-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "sklearn": "1.7.2",
+  "imblearn": "0.14.0",
+  "numpy": "2.3.5",
+  "pandas": "2.3.3",
+  "seeds": [
+    20261111,
+    20261112,
+    20261113,
+    20261114,
+    20261115
+  ],
+  "threads": 8,
+  "n_trees": 500,
+  "primary_selection": "mean validation AP, descending; ties method name",
+  "cost_fn": 5,
+  "cost_fp": 1,
+  "threshold_grid": "0..1 by 0.005; ties choose smaller threshold",
+  "peak_rss_mib": 982.90625,
+  "timing": "single active experiment process; warmup excluded; fit and predict 12000 rows separately"
+}

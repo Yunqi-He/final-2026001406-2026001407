@@ -1,0 +1,6 @@
+PASS: serial vs 4t-static max_abs_diff  = 0.000e+00
+PASS: serial vs 4t-dynamic max_abs_diff = 0.000e+00
+PASS: small-scale ROC-AUC = 0.7399
+PASS: tied-score AP and input validation
+PASS: node split matches independent R reference (5 seeds, tolerance 1e-12)
+PASS: all-zero/all-one labels produce exact constant probabilities

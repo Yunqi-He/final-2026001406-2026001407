@@ -1,0 +1,26 @@
+Warning message:
+package ‘Rcpp’ was built under R version 4.6.1 
+[1/3] Compiling src/rf_openmp.cpp...
+[2/3] Running Experiment 3: Histogram bins tradeoff (8, 16, 32, 64, 128)...
+      bins=  8 | fit_1t=1.222s | fit_8t=0.318s | AUC=0.7761 | AP=0.5289 | Brier=0.1372
+      bins= 16 | fit_1t=1.200s | fit_8t=0.248s | AUC=0.7800 | AP=0.5616 | Brier=0.1346
+      bins= 32 | fit_1t=1.185s | fit_8t=0.199s | AUC=0.7830 | AP=0.5648 | Brier=0.1339
+      bins= 64 | fit_1t=1.222s | fit_8t=0.206s | AUC=0.7839 | AP=0.5652 | Brier=0.1338
+      bins=128 | fit_1t=1.311s | fit_8t=0.226s | AUC=0.7840 | AP=0.5652 | Brier=0.1337
+[3/3] Running Experiment 4: Three-stage speedup benchmark (T = 50 trees)...
+                                    stage threads n_trees fit_seconds
+1 1. R loop + compiled rpart Bagging (1t)       1      50  6.35000000
+2              2. Custom Rcpp Serial (1t)       1      50  0.11914796
+3    3. Custom Rcpp + OpenMP (4t dynamic)       4      50  0.03285238
+4    4. Custom Rcpp + OpenMP (8t dynamic)       8      50  0.02150408
+  predict_seconds total_seconds speedup_vs_pure_R_fit speedup_vs_pure_R_total
+1     0.266000000    6.61600000               1.00000                 1.00000
+2     0.016376083    0.13557063              53.29508                48.80113
+3     0.004581500    0.03734658             193.28892               177.15141
+4     0.003215958    0.02472179             295.29275               267.61815
+    roc_auc        ap     brier
+1 0.7773602 0.5547781 0.1354065
+2 0.7803894 0.5617305 0.1344163
+3 0.7803894 0.5617305 0.1344163
+4 0.7803894 0.5617305 0.1344163
+Supplementary experiments 3 & 4 completed successfully!

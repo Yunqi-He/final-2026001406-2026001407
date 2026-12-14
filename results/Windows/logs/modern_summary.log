@@ -1,0 +1,23 @@
+                       val_ap_mean  ...  test_cost_mean
+method                              ...                
+balanced_rf                 0.5804  ...          3248.0
+balanced_rf_prior           0.5804  ...          3247.6
+custom_tuned                0.5804  ...          3278.8
+rf_balanced_subsample       0.5801  ...          3267.8
+ranger_gini                 0.5799  ...          3281.6
+ranger_hellinger            0.5797  ...          3265.8
+custom_weighted_leaf3       0.5795  ...          3317.2
+rf_balanced                 0.5785  ...          3270.4
+custom_split_weight3        0.5777  ...          3284.6
+ros_rf                      0.5776  ...          3270.4
+custom_hist32               0.5771  ...          3280.4
+sklearn_rf                  0.5767  ...          3279.8
+rus_rf                      0.5708  ...          3318.6
+ranger_extratrees           0.5701  ...          3404.2
+sklearn_extratrees          0.5679  ...          3407.2
+ranger_vote_full            0.5612  ...          3369.8
+fru_vote                    0.5600  ...          3368.8
+smotenc_rf                  0.5582  ...          3362.4
+
+[18 rows x 4 columns]
+PASS: saved probabilities reproduce every R/Python/Fru metric; primary winner balanced_rf cost winner ranger_gini

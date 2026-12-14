@@ -1,0 +1,74 @@
+Warning message:
+package 'ranger' was built under R version 4.5.3 
+Validation-only tuning: bins/depth/leaf, 200 trees, 2 seeds
+Selected custom setting:
+  bins depth leaf    val_ap
+2   32    12    5 0.5802098
+Speed benchmark: 500 trees; warmup; 3 randomized rounds
+  1 ranger_extratrees 8t fit=2.580 pred=0.410
+  1 ranger_gini 8t fit=1.730 pred=0.410
+  1 ranger_gini 1t fit=10.890 pred=2.060
+  1 custom_hist32 4t fit=0.450 pred=0.137
+  1 custom_hist32 8t fit=0.277 pred=0.096
+  1 ranger_extratrees 4t fit=2.710 pred=0.570
+  1 randomForest 1t fit=27.550 pred=0.900
+  1 ranger_gini 4t fit=2.670 pred=0.610
+  1 ranger_extratrees 1t fit=8.160 pred=1.830
+  1 custom_hist32 1t fit=1.751 pred=0.649
+  2 randomForest 1t fit=26.890 pred=0.830
+  2 custom_hist32 4t fit=0.444 pred=0.138
+  2 custom_hist32 1t fit=1.733 pred=0.648
+  2 ranger_extratrees 4t fit=2.740 pred=0.510
+  2 ranger_gini 1t fit=10.810 pred=1.880
+  2 ranger_extratrees 1t fit=8.070 pred=1.830
+  2 ranger_gini 8t fit=1.700 pred=0.440
+  2 ranger_gini 4t fit=2.720 pred=0.570
+  2 ranger_extratrees 8t fit=2.140 pred=0.360
+  2 custom_hist32 8t fit=0.278 pred=0.088
+  3 ranger_extratrees 4t fit=2.630 pred=0.530
+  3 ranger_gini 1t fit=10.920 pred=1.750
+  3 ranger_gini 4t fit=2.860 pred=0.600
+  3 ranger_extratrees 1t fit=8.270 pred=1.860
+  3 ranger_extratrees 8t fit=2.160 pred=0.370
+  3 randomForest 1t fit=26.950 pred=0.860
+  3 custom_hist32 8t fit=0.271 pred=0.094
+  3 ranger_gini 8t fit=1.720 pred=0.390
+  3 custom_hist32 1t fit=1.726 pred=0.634
+  3 custom_hist32 4t fit=0.440 pred=0.133
+Five-seed predictive comparison (same 18k/6k/6k split)
+  ranger_extratrees seed=20261111 valAP=0.5705 testAP=0.5506
+  custom_tuned seed=20261111 valAP=0.5806 testAP=0.5648
+  ranger_hellinger seed=20261111 valAP=0.5803 testAP=0.5693
+  custom_hist32 seed=20261111 valAP=0.5767 testAP=0.5652
+  custom_split_weight3 seed=20261111 valAP=0.5777 testAP=0.5666
+  custom_weighted_leaf3 seed=20261111 valAP=0.5795 testAP=0.5675
+  ranger_gini seed=20261111 valAP=0.5788 testAP=0.5668
+  custom_tuned seed=20261112 valAP=0.5803 testAP=0.5640
+  custom_hist32 seed=20261112 valAP=0.5772 testAP=0.5651
+  ranger_gini seed=20261112 valAP=0.5807 testAP=0.5660
+  ranger_extratrees seed=20261112 valAP=0.5704 testAP=0.5504
+  ranger_hellinger seed=20261112 valAP=0.5804 testAP=0.5686
+  custom_split_weight3 seed=20261112 valAP=0.5776 testAP=0.5653
+  custom_weighted_leaf3 seed=20261112 valAP=0.5794 testAP=0.5661
+  custom_hist32 seed=20261113 valAP=0.5768 testAP=0.5644
+  custom_tuned seed=20261113 valAP=0.5798 testAP=0.5649
+  ranger_gini seed=20261113 valAP=0.5784 testAP=0.5659
+  custom_weighted_leaf3 seed=20261113 valAP=0.5792 testAP=0.5642
+  custom_split_weight3 seed=20261113 valAP=0.5775 testAP=0.5634
+  ranger_hellinger seed=20261113 valAP=0.5795 testAP=0.5697
+  ranger_extratrees seed=20261113 valAP=0.5691 testAP=0.5504
+  custom_hist32 seed=20261114 valAP=0.5772 testAP=0.5659
+  ranger_extratrees seed=20261114 valAP=0.5697 testAP=0.5523
+  ranger_hellinger seed=20261114 valAP=0.5796 testAP=0.5693
+  custom_split_weight3 seed=20261114 valAP=0.5774 testAP=0.5673
+  ranger_gini seed=20261114 valAP=0.5809 testAP=0.5655
+  custom_weighted_leaf3 seed=20261114 valAP=0.5794 testAP=0.5685
+  custom_tuned seed=20261114 valAP=0.5801 testAP=0.5662
+  ranger_gini seed=20261115 valAP=0.5806 testAP=0.5666
+  custom_tuned seed=20261115 valAP=0.5810 testAP=0.5646
+  ranger_extratrees seed=20261115 valAP=0.5706 testAP=0.5486
+  ranger_hellinger seed=20261115 valAP=0.5785 testAP=0.5686
+  custom_split_weight3 seed=20261115 valAP=0.5783 testAP=0.5659
+  custom_weighted_leaf3 seed=20261115 valAP=0.5801 testAP=0.5666
+  custom_hist32 seed=20261115 valAP=0.5775 testAP=0.5651
+R modern benchmark complete

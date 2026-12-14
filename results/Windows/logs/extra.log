@@ -1,0 +1,24 @@
+[1/3] Compiling src/rf_openmp.cpp...
+[2/3] Running Experiment 3: Histogram bins tradeoff (8, 16, 32, 64, 128)...
+      bins=  8 | fit_1t=1.682s | fit_8t=0.321s | AUC=0.7762 | AP=0.5283 | Brier=0.1372
+      bins= 16 | fit_1t=1.690s | fit_8t=0.258s | AUC=0.7811 | AP=0.5643 | Brier=0.1343
+      bins= 32 | fit_1t=1.713s | fit_8t=0.264s | AUC=0.7834 | AP=0.5652 | Brier=0.1339
+      bins= 64 | fit_1t=1.820s | fit_8t=0.286s | AUC=0.7837 | AP=0.5665 | Brier=0.1338
+      bins=128 | fit_1t=1.986s | fit_8t=0.343s | AUC=0.7844 | AP=0.5656 | Brier=0.1337
+[3/3] Running Experiment 4: Three-stage speedup benchmark (T = 50 trees)...
+                                    stage threads n_trees fit_seconds
+1 1. R loop + compiled rpart Bagging (1t)       1      50  10.6600000
+2              2. Custom Rcpp Serial (1t)       1      50   0.1703790
+3    3. Custom Rcpp + OpenMP (4t dynamic)       4      50   0.0464074
+4    4. Custom Rcpp + OpenMP (8t dynamic)       8      50   0.0281203
+  predict_seconds total_seconds speedup_vs_pure_R_fit speedup_vs_pure_R_total
+1       0.5200000    11.1800000                1.0000                  1.0000
+2       0.0227598     0.1933490               62.5664                 57.8229
+3       0.0064420     0.0531683              229.7047                210.2757
+4       0.0050149     0.0330038              379.0856                338.7489
+    roc_auc        ap     brier
+1 0.7773205 0.5547204 0.1354099
+2 0.7808869 0.5596233 0.1348488
+3 0.7808869 0.5596233 0.1348488
+4 0.7808869 0.5596233 0.1348488
+Supplementary experiments 3 & 4 completed successfully!
