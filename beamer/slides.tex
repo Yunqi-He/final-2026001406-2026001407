@@ -1,0 +1,135 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% 中文与 Times New Roman 字体设置（XeLaTeX）
+\usepackage[UTF8,fontset=windows]{ctex}
+\usepackage{fontspec}
+\usefonttheme{serif}
+\setmainfont{Times New Roman}
+\setsansfont{Times New Roman}
+\setmonofont{Times New Roman}
+
+% 载入中国人民大学课程汇报模板
+\usepackage{RenminUniv}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{RucLight}{RGB}{250,243,243}
+\definecolor{TextDark}{RGB}{35,35,35}
+\definecolor{MutedGray}{RGB}{95,95,95}
+
+\setbeamercolor{normal text}{fg=TextDark,bg=white}
+\setbeamercolor{block body}{fg=TextDark,bg=RucLight!55}
+
+% 简洁浅底信息框
+\newcommand{\cardbox}[2]{%
+  \begin{beamercolorbox}[rounded=true,wd=\linewidth,sep=0.65em]{block body}%
+    {\color{rucred}\bfseries #1}\par\vspace{0.3em}#2
+  \end{beamercolorbox}%
+}
+
+\title[信用违约预测与并行计算]{基于随机森林的信用违约预测与并行计算}
+\author{陈秀萍（2026001406）\qquad 何韫琪（2026001407）}
+\date{2026 年 11 月}
+
+\begin{document}
+
+
+% 未改动的 12 页直接引用搭档的课堂 PDF，保留原版文字与布局。
+\newcommand{\classpage}[1]{%
+  {%
+    \usebackgroundtemplate{\includegraphics[page=#1,width=\paperwidth,height=\paperheight]{assets/unchanged_pages.pdf}}%
+    \begin{frame}[plain]\null\end{frame}%
+  }%
+}
+\classpage{1}
+\classpage{2}
+\classpage{3}
+\classpage{4}
+\classpage{5}
+\classpage{6}
+\classpage{7}
+% ==================== Slide 8: 实验一 数据对比表 ====================
+\section{实验结果}
+\begin{frame}{实验一：加权 Gini 与过采样对比（$T = 500$）}
+  \scriptsize
+  漏判 1 名违约客户的成本为 $c=5$，误拒 1 名正常客户成本为 $1$。末列为验证集选定阈值后的测试成本。
+  \vspace{0.18em}
+  {\centering
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.08}
+    \resizebox{0.98\linewidth}{!}{%
+    \begin{tabular}{lrrrrrrrr}
+      \toprule
+      方法 & 训练样本数 & 8 线程耗时(s) & ROC-AUC & Brier & Recall@0.5 & F1@0.5 & 0.5 阈值成本 & 调阈后成本 \\
+      \midrule
+      1. 标准等权 ($w_1=1.0$) & 18,000 & 0.298 & 0.7834 & 0.1339 & 35.9\% & 0.4654 & 4,496 & 3,299 \\
+      2. 传统 1:1 过采样 & \textbf{28,036} & \textbf{0.479} & 0.7839 & \textbf{0.1555} & 56.1\% & 0.5470 & 3,562 & 3,249 \\
+      3. \textbf{加权分裂 + 加权叶 ($w_1=3$)} & \textbf{18,000} & \textbf{0.304} & \textbf{0.7859} & 0.1463 & \textbf{51.0\%} & \textbf{0.5382} & \textbf{3,762} & 3,342 \\
+      4. \textbf{加权分裂 + 未加权叶 ($w_1=3$)} & \textbf{18,000} & \textbf{0.280} & \textbf{0.7848} & \textbf{0.1336} & 35.9\% & 0.4687 & 4,483 & 3,312 \\
+      5. \textbf{加权分裂 + 未加权叶 ($w_1=3.5$)} & \textbf{18,000} & \textbf{0.285} & 0.7840 & \textbf{0.1337} & 35.5\% & 0.4643 & 4,511 & \textbf{3,275} \\
+      \bottomrule
+    \end{tabular}}\par}
+
+  \vspace{0.25em}
+  \scriptsize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \cardbox{预测结果}{
+        \begin{itemize}\setlength\itemsep{0.2em}
+          \item 阈值为 0.5 时，加权叶将违约召回率从 35.9\% 提高到 51.0\%。
+          \item $w_1=3$ 时，未加权叶的 Brier 分数为 0.1336，低于加权叶的 0.1463。
+        \end{itemize}
+      }
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \cardbox{计算效率}{
+        \begin{itemize}\setlength\itemsep{0.2em}
+          \item 加权分裂不增加样本量，训练速度为过采样的 1.57--1.71 倍。
+          \item 8 组权重搜索从 18.83 秒缩短至 2.81 秒，加速 6.70 倍。
+        \end{itemize}
+      }
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+% ==================== Slide 9: 实验一 可视化 ====================
+\begin{frame}{实验一结果：权重权衡、校准与耗时}
+  \vspace{0.1cm}
+  {\centering
+    \includegraphics[width=0.94\linewidth,height=4.0cm,keepaspectratio]{assets/fig6_cost_sensitive_fusion.png}\par}
+  \vspace{0.25cm}
+  \scriptsize
+  \begin{itemize}\setlength\itemsep{0.18em}
+    \item 左图显示，随 $w_1$ 增大，Recall@0.5 由 35.9\% 升至 58.0\%，误判成本总体下降 21.5\%，降至 3,529。
+    \item 中图显示，未加权叶的 Brier 分数基本稳定，加权叶的 Brier 分数随权重增大而升高。
+    \item 右图显示，过采样训练耗时 0.48 秒，两种加权分裂方案分别耗时 0.30 秒和 0.28 秒。
+  \end{itemize}
+\end{frame}
+\classpage{8}
+\classpage{9}
+\classpage{10}
+\classpage{11}
+\classpage{12}
+
+\section{结论}
+\begin{frame}{结论与适用边界}
+  \footnotesize
+  \begin{enumerate}\setlength\itemsep{0.3em}
+    \item 模型改进：加权 Gini 不增加训练样本量。$w_1=3$、阈值为 0.5 时，加权叶将违约召回率由 35.9\% 提高到 51.0\%。
+    \item 并行一致性：每棵树使用独立固定种子并按固定顺序汇总后，串行与并行的预测结果一致。
+    \item 计算效率：8 组权重搜索耗时由 18.83 s 缩短至 2.81 s，加速约 6.70 倍。
+    \item 分箱选择：在本次实验中，32 个箱兼顾训练耗时与预测表现。
+  \end{enumerate}
+  \vspace{0.6em}
+  \begin{beamercolorbox}[rounded=true,wd=\linewidth,sep=0.55em]{block body}
+    {\color{rucred}\bfseries 局限性：}实验基于单一公开数据集和固定的 60/20/20 分层划分。计时来自 Windows 11、Intel Core i7-13700H，不同硬件上的绝对耗时不宜直接比较。
+  \end{beamercolorbox}
+  \vfill
+\end{frame}
+\end{document}

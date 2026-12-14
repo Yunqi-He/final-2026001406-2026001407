@@ -1,0 +1,45 @@
+{
+  "description": "Classroom revision, pages 8, 9 and 15 corrected. Other pages imported from partner PDF.",
+  "files": [
+    {
+      "path": "slides.pdf",
+      "sha256": "256b9b14171414018b216c54d0be64b9e907c5b3ce7353bc1f33f0f6f319d123"
+    },
+    {
+      "path": "beamer/slides.tex",
+      "sha256": "158fac713c97a9502c689374e4680dd43bc0a7637fafe4446e5bf1ba1f136fdb"
+    },
+    {
+      "path": "beamer/assets/unchanged_pages.pdf",
+      "sha256": "9bf9da80b11d61acd1731c6fa3163d859bfc89a815dc070d8499dae09c4209eb"
+    },
+    {
+      "path": "classroom/results/figures/fig6_cost_sensitive_fusion.png",
+      "sha256": "7410267664d067779cfbf1d4be31a2e2e179fb4a01f0938601504034dd5ec5fe"
+    },
+    {
+      "path": "classroom/results/exp5_method_comparison.csv",
+      "sha256": "a35f519c0bf441de46080e93600e6b0b0a2847643976ed6d8c01efdc4390b4ee"
+    },
+    {
+      "path": "classroom/results/exp5_weight_frontier.csv",
+      "sha256": "c5008bb1cb296b7cec25b459d5c2e6c4beae3c5b20709bd80563b96600c4c14d"
+    },
+    {
+      "path": "beamer/RenminUniv.sty",
+      "sha256": "812bf1cf58dd82e8c4b41ecae35283f6ccdb8018ddda806615151929531daa1b"
+    },
+    {
+      "path": "beamer/ruc_theme/pic/ruc_logo.png",
+      "sha256": "221a5ab91affb29cd9f01b98a548359bfdb7bc81ee6ede0744819f98fc321270"
+    },
+    {
+      "path": "beamer/ruc_theme/LICENSE",
+      "sha256": "4d45f4f527582eccaa8b96bd12cf155e29a68f21b223b552e2cb29d8ca7e5dd9"
+    },
+    {
+      "path": "beamer/assets/fig6_cost_sensitive_fusion.png",
+      "sha256": "7410267664d067779cfbf1d4be31a2e2e179fb4a01f0938601504034dd5ec5fe"
+    }
+  ]
+}
