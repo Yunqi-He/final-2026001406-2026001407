@@ -1,4 +1,0 @@
-partition,rows,positive,prevalence,missing,repeated_feature_rows
-train,18000,3982,0.2212222222222222,0,25
-validation,6000,1327,0.22116666666666668,0,4
-test,6000,1327,0.22116666666666668,0,2
