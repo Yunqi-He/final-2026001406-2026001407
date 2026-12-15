@@ -1,0 +1,289 @@
+\documentclass[UTF8,fontset=none,zihao=-4,a4paper]{ctexart}
+\usepackage[left=2.45cm,right=2.45cm,top=2.25cm,bottom=2.25cm]{geometry}
+\usepackage{amsmath,fontspec,unicode-math,graphicx,booktabs,tabularx,caption,microtype}
+\usepackage[unicode,hidelinks]{hyperref}
+\setmainfont{Times New Roman}
+\setsansfont{Times New Roman}
+\setmonofont{Times New Roman}
+\setCJKmainfont{SimSun}[AutoFakeBold=2]
+\setCJKsansfont{SimSun}[AutoFakeBold=2]
+\setCJKmonofont{SimSun}
+\setmathfont{STIXTwoMath-Regular.otf}
+\hypersetup{pdftitle={面向不平衡信用违约预测的随机森林高效实现与并行优化},pdfauthor={陈秀萍、何韫琪}}
+\ctexset{section={format=\large\bfseries\rmfamily,beforeskip=12pt,afterskip=6pt},
+  subsection={format=\normalsize\bfseries\rmfamily,beforeskip=9pt,afterskip=4pt}}
+\linespread{1.16}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.16}
+\captionsetup{hypcap=false,font=small,labelfont=normalfont,labelsep=colon,skip=4pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\emergencystretch=2em
+\pagestyle{plain}
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\note}[1]{\par\vspace{2pt}{\noindent\footnotesize #1\par}\vspace{3pt}}
+\newcommand{\plot}[3]{\par\smallskip{\centering\includegraphics[width=#2\linewidth]{figures/#1.pdf}\par\captionof{figure}{#3}\par}\smallskip}
+\newcommand{\tablehead}[1]{\par\smallskip{\captionof{table}{#1}\par}}
+\newcommand{\cost}{C(\tau)}
+\raggedbottom
+% 设为 \weightedcheckfalse 可省去新增的独立加权分裂验证。
+\newif\ifweightedcheck
+\weightedchecktrue
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\zihao{3}\bfseries 面向不平衡信用违约预测的随机森林高效实现与并行优化\par}
+\vspace{6pt}
+陈秀萍（2026001406）\quad 何韫琪（2026001407）\par
+{\small 数据科学中的计算机技能\quad 2026 年 12 月}
+\end{center}
+\vspace{-3pt}
+{\small
+\noindent\term{摘要：}
+信用卡违约预测面临类别不平衡和随机森林建树开销较大的问题。本文用 Rcpp 和 OpenMP 实现直方图随机森林，在节点分裂时引入类别权重，并在 UCI 信用卡数据上比较不同方法的训练耗时和预测表现。训练 500 棵树时，8 线程动态调度相对单线程加速 5.52 倍。在同一套建树程序中，直接加权保留了原有训练规模，8 线程建树耗时比随机过采样少约三分之一。加权森林与等权森林的测试集平均精确率（AP）接近。假设漏判代价为误报的 5 倍，分别在验证集选择阈值后，加权森林未能稳定降低测试集误判成本。\par
+\smallskip\noindent\term{关键词：}随机森林\quad 类别不平衡\quad 加权 Gini\quad 直方图分裂\quad OpenMP\par}
+\section{研究背景与计算问题}
+\subsection{研究背景与问题提出}
+随机森林能够刻画变量之间复杂的非线性关系，且各决策树的训练具有相对独立性，适合采用并行计算~\cite{breiman}。在信用卡违约预测中，随机森林的应用主要面临类别不平衡和训练计算开销两个问题。
+
+一方面，违约客户在总体样本中占比较低，且漏判违约客户与误拒正常客户所产生的损失通常存在差异。传统随机过采样通过增加少数类样本的数量缓解类别不平衡，但同时扩大了训练集规模，增加了建树过程中的计算开销。另一种处理方式是在节点分裂时赋予不同类别的样本不同权重，从而在保持原有训练规模的条件下改变决策树的划分方式。
+
+另一方面，随机森林通常需要构建数百棵决策树，每棵树在递归划分过程中均需反复扫描样本并计算候选分裂点的增益。随着样本规模和树数量的增加，分裂点搜索与重复建树成为主要计算开销。
+
+基于上述问题，本文研究如何在不扩大训练样本规模的条件下，将类别加权引入随机森林，并结合直方图分裂与共享内存并行技术提高训练效率，进一步比较不同类别不平衡处理方法的预测表现及计算成本。
+
+\subsection{数据特征与计算瓶颈}
+UCI 信用卡数据\cite{uci}包含 30,000 条记录，其中 6,636 条在次月违约，占 22.12\%。删除 ID 后，将教育编码 0、5、6 归入 4，婚姻编码 0 归入 3，对性别、教育和婚姻作虚拟编码，得到 29 个特征。由原始 XLS 重建的清洗表与项目 CSV 逐列一致。
+
+分层划分后，训练集共 18,000 条，含 3,982 条违约记录。验证集和测试集各 6,000 条，各含 1,327 条违约记录。若将违约样本补至与非违约样本等量，训练集将扩至 28,036 条。每棵树按扩充后的样本量抽样，根节点需要扫描的记录就增加了 55.8\%。
+
+\subsection{研究目标与实现思路}
+我们用 C++ 实现直方图分裂、递归建树和预测，通过 Rcpp 调用，用 OpenMP 在树之间分配任务。固定每棵树的随机种子，先核对串行与并行预测，再比较线程数和调度方式对训练耗时的影响。
+
+在同一套实现中对比随机过采样与类别加权，分别控制分裂权重和叶节点输出。另以 ranger、fru、scikit-learn 和 imbalanced-learn 为对照，考察训练耗时、风险排序、概率预测和误判成本。
+
+\newpage
+\section{不平衡随机森林的处理方法}
+\subsection{固定抽样与逐树抽样}
+\term{固定重采样。}随机过采样保留全部训练记录，再有放回地补抽违约样本。随机欠采样保留所有违约记录，从非违约客户中抽取同样多的记录。前者在本例中多出 10,036 行，后者只留下 7,964 行。若整片森林共用一次欠采样结果，未入选的非违约客户就不会参与任何一棵树的训练。
+
+\term{平衡随机森林（BRF）。}Chen 等\cite{chen}把平衡抽样放到每次建树之前。本文用 imbalanced-learn 实现，每棵树分别从两类中有放回地各抽 3,982 条，不再叠加第二次自助抽样\cite{imblearn}。每棵树仍只抽取 7,964 条记录，但不同树可以利用不同的多数类客户。近期的另一条思路是先重采样并训练一批树，再用袋外误差筛选参与最终投票的树\cite{faiz}。这会改变森林的成员组成，本文仅讨论其原理，未将该筛选步骤用于 BRF。
+
+\term{合成样本。}SMOTE-NC 在少数类近邻之间对连续特征插值，类别特征按邻域内常见类别赋值\cite{smote}。例如，额度可取两位客户之间的数值，婚姻状态却不能取两种编码的算术平均。实验先还原三组虚拟变量，将六个月的还款状态也按类别处理，对连续变量作训练集标准化，在 5 个近邻的设置下合成样本，随后恢复原来的特征尺度和编码。训练池同样扩至 28,036 行。
+\subsection{改变切分准则}
+\term{类别加权。}加权随机森林（WRF）在计算 Gini 不纯度和叶节点投票时提高少数类的权重\cite{chen}。以类别频数的倒数赋权时，违约与非违约的相对权重约为 $14\,018/3\,982=3.52$。scikit-learn 的 \texttt{balanced} 用整个训练集计算这一比值，\texttt{balanced\_subsample} 则根据每棵树的自助样本重新计算\cite{sk}。我们另设固定权重，便于单独研究分裂与叶输出。
+
+\term{Hellinger 距离。}设 $p_{b|+}$ 和 $p_{b|-}$ 分别是本节点内违约和非违约样本进入分支 $b$ 的比例。对候选切分，比较两类样本在左右分支上的分布\cite{hell}：
+\begin{equation}
+ D^2=\sum_{b\in\{L,R\}}\left(\sqrt{p_{b|+}}-\sqrt{p_{b|-}}\right)^2 .
+\end{equation}
+
+两类按相同比例流向左右分支时，距离为零。若违约客户大多进入左支、非违约客户大多进入右支，距离就较大。各类分别归一化，将某一类全部样本等倍复制，分数保持不变。少数类数量很小时，比例估计仍可能不稳定。
+\subsection{改变概率或决策阈值}
+平衡抽样将训练时的违约占比从 22.12\% 提高到 50\%。Mayala 等研究了欠采样森林的概率偏差与赔率修正\cite{mayala}。设 $q$ 为平衡分布下的后验概率，原训练集违约率为 $\pi=3982/18000$。若两类各自的特征分布不变，按贝叶斯公式有
+\[
+ \frac{\hat p}{1-\hat p}=\frac{\pi}{1-\pi}\frac{q}{1-q},\qquad
+ \hat p=\frac{\pi q}{\pi q+(1-\pi)(1-q)} .
+\]
+
+用 BRF 的输出代替 $q$ 时，修正效果还取决于模型本身估计概率的能力。若只需给出二元判定，可保留模型分数，依据漏判与误报的代价在验证集上调整阈值\cite{collell}。
+
+\newpage
+\section{加权直方图森林的实现}
+\subsection{分裂权重和叶节点输出分别控制}
+设节点 $A$ 有 $n_+$ 个违约样本和 $n_-$ 个非违约样本，计数包含自助抽样的重复项。令正类权重为 $w$，负类权重为 1，则节点权重及加权 Gini 不纯度为
+\begin{equation}
+ W_A=wn_++n_-,\qquad G_w(A)=\frac{2wn_+n_-}{W_A^2}.
+\end{equation}
+
+对满足最小叶样本数要求的左右子节点 $L,R$，选取下式最大的切分：
+\begin{equation}
+ \Delta G_w=G_w(A)-\frac{W_L}{W_A}G_w(L)-\frac{W_R}{W_A}G_w(R).
+\end{equation}
+
+达到最大深度、样本不足、节点已纯或增益不超过 $10^{-14}$ 时停止。叶节点可以输出原始违约比例 $p$，也可以输出加权比例 $p_w$：
+\begin{equation}
+ p=\frac{n_+}{n_++n_-},\qquad p_w=\frac{wn_+}{wn_++n_-}
+ =\frac{wp}{1+(w-1)p}.
+\end{equation}
+
+若一个叶节点有 3 名违约和 7 名非违约客户，$p=0.30$；取 $w=3$ 时，$p_w=9/16=0.5625$。一般地，$p_w\geq 0.5$ 当且仅当 $p\geq 1/(1+w)$。因此，对单个叶节点，权重为 3 时的加权判定等价于把原比例的阈值降到 0.25。
+
+森林对各树给出的概率取算术平均。由于上式是非线性变换，先变换再平均与先平均再变换通常不同，整片森林不能直接套用 0.25 的阈值。实验固定随机种子，对比等权、仅分裂加权、分裂与叶均加权三个版本。后两个版本的树结构相同，差别只在叶概率。这里的权重作用于类别，每棵树在汇总时仍占相同份额。
+
+Chen 等的 WRF 在叶内作加权多数表决\cite{chen}。这里保留每片叶的连续分数，因而可在同一批预测上比较不同阈值。未加权比例仍取决于树怎样划分样本，不能仅凭叶内等权就把它称为无偏估计。
+\subsection{直方图分裂与内存布局}
+节点含 $n_A$ 条记录。若在每个节点为 $m$ 个候选特征重新排序，需 $O(mn_A\log n_A)$ 次操作。若保留有序索引，可改为线性扫描。我们的实现只在训练集上确定分箱边界，取值少的特征按相邻值中点切分，其余特征按分位数切分并去掉重复边界。
+
+令每个特征最多有 $B$ 个箱。扫描样本时按箱累计总数和正类数，再计算前缀和，检查至多 $B-1$ 个边界。每个节点用时为 $O(mn_A+mB)$。压缩候选集也可能遗漏有用的切分，故需同时检查分箱后的预测表现。C++ 以单字节箱号按列存储特征，原位划分样本下标，用连续数组保存树节点，线程之间只共享只读输入。
+\subsection{并行调度与随机数}
+OpenMP 按树分配任务。静态调度预先划分树，动态调度让空闲线程领取下一棵树。树 $t$ 的种子为 $s_0+1\,000\,003t$，$t$ 从 0 开始计数。这样，更换线程数不会改变该树抽到的样本和候选特征。预测时每 128 个样本为一块，按树下标固定顺序累加概率，避免浮点加法顺序随线程调度变化。
+
+\newpage
+\section{实验设计和正确性验证}
+\subsection{配置、评价指标与选模规则}
+主实验使用 500 棵树，每个节点抽取 5 个候选特征，最大深度 16，叶节点至少有 5 条记录。自编森林默认 32 箱。两种加权版本沿用课堂实验中的代表值 $w=3$，另考察 $w$ 从 1 到 5 的变化。类别比例、训练权重和漏判代价各有含义，三者不必相同。分箱、标准化和重采样仅使用训练集。
+
+在固定划分上，每项配置用 20261111 至 20261115 五个种子重复训练或计算。18 项配置中，BRF 先验修正沿用原模型分数。表中的均值和标准差反映固定划分下的训练波动。按验证集平均 AP 选择模型，测试集只用于评价。对相同分数合并计算精确率 $P_k$ 和召回率 $R_k$，从高分向低分累积，令 $R_0=0$，则
+\begin{equation}
+ \mathrm{AP}=\sum_k (R_k-R_{k-1})P_k,\qquad
+ \mathrm{Brier}=\frac{1}{N}\sum_{i=1}^N(\hat p_i-y_i)^2 .
+\end{equation}
+
+AP 衡量违约客户能否排在前列；Brier 衡量概率预测的均方误差，越小越好。另记录 ROC-AUC。令分数达到 $\tau$ 的客户为预测违约，漏判数记为 FN，误报数记为 FP。对每个配置和种子，分别报告 $\tau=0.5$ 的结果和按下式确定阈值的结果：
+\begin{equation}
+ C(\tau)=5\,\mathrm{FN}(\tau)+\mathrm{FP}(\tau),\quad
+ \hat\tau=\underset{\tau\in\{0,0.005,\ldots,1\}}{\arg\min}\ C_{\rm val}(\tau).
+\end{equation}
+
+成本相同时取较小阈值，随后在测试集固定使用。5 倍代价是示例假设。自编森林另用 200 棵树和两个种子，在箱数 $\{16,32,64\}$、深度 $\{12,16\}$、最小叶样本数 $\{5,15\}$ 的 12 组组合中选参，选中 $(16,12,15)$ 后用 500 棵树评价。选参后验证 AP 从 0.5774 升至 0.5800，测试 AP 却由 0.5659 降至 0.5654。
+\subsection{从单节点到整片森林的核验}
+\ifweightedcheck
+原有测试检查了纯标签、非法参数、并列分数的 AP 和早期等权分裂内核。补充测试直接调用最终 C++ 的加权分裂函数，用独立 R 程序逐个枚举特征和阈值，以样本权重求子节点不纯度。对 20 组含 80 行、4 个特征和 8 个箱的模拟数据作有放回抽样，交叉使用 $w\in\{1,1.5,3,5\}$ 和最小叶样本数 $\{2,8\}$。
+
+160 组分裂的最优特征和阈值全部一致，增益最大绝对误差为 $2.64\times10^{-16}$。再以两种叶输出分别建一层树，320 组概率检查的最大绝对误差为 0，均低于 $10^{-12}$ 的容差。这项核验使用 Windows、R 4.3.3 和 Rcpp 1.1.2，不计入性能测试。
+\else
+在 5 组合成数据上，独立 R 程序枚举所有候选切分，与早期等权单节点内核逐一核对。最优特征和阈值相同，增益误差不超过 $10^{-12}$。将训练标签全部置为 0 或 1 时，整片森林对所有输入都给出相应常数。测试还覆盖并列分数的 AP 计算及非法参数检查。
+\fi
+
+在 6,000 条测试记录上，固定每棵树的种子后，2、4、8 线程静态和动态调度相对串行的最大概率差均为 0，容差为 $10^{-15}$。改用各线程自己的随机流，4 线程动态调度与串行的最大差为 0.07385，40 条记录跨过 0.5 阈值；8 线程动态调度重复两次也有 9 条记录改变判定。将随机流绑定到树，才能在比较调度时保持这批树不变。
+\subsection{计时环境}
+性能数据来自 Apple M5（4 个性能核、6 个能效核）、16 GiB 内存、macOS 26.5。软件为 R 4.6.0、Rcpp 1.1.2、ranger 0.18.0、fru 1.0.1、Python 3.13.9、scikit-learn 1.7.2 和 imbalanced-learn 0.14.0。核心计时排除编译、数据读取、绘图和结果验证。
+\note{复现环境建议使用 16 GiB 内存和多核 CPU，无需 GPU。安装依赖后运行 \texttt{python R/run\_all.py}，原机全流程预计 10--20 分钟。\ifweightedcheck 补充核验脚本 \texttt{check\_weighted.R} 独立运行。\fi}
+
+\newpage
+\section{训练耗时与预测表现}
+\subsection{同机比较与计时范围}
+自编森林的训练计时只覆盖 C++ 建树，外部包计量公开接口调用。核心速度基准在预热后按随机顺序测 3 轮。ranger\cite{ranger} 和 scikit-learn 采用主设置，ExtraTrees 随机产生候选切点。fru\cite{fru} 的叶样本数固定为 1，因而另与叶样本数为 1、深度不限的 ranger 投票森林比较。传统 randomForest 的树规模限制不同，仅作单线程参考（15.86 秒）。
+
+\tablehead{500 棵树的同机计时。单位为秒，预测集共 12,000 条记录}
+{\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+实现 & 1 线程训练 & 8 线程训练 & 8 线程训练范围 & 8 线程预测 & 测试 AP\\
+\midrule
+自编直方图（32 箱）&1.273&0.220&0.208--0.241&0.072&0.5659\\
+ranger Gini&4.863&0.991&0.857--0.993&0.278&0.5669\\
+sklearn RF&11.372&2.098&2.007--2.326&0.074&0.5659\\
+sklearn ExtraTrees&2.037&0.529&0.524--0.565&0.077&0.5481\\
+\midrule
+fru（深树投票）&5.321&1.068&1.045--1.076&0.052&0.5549\\
+ranger（深树投票）&6.515&1.398&1.390--1.450&0.269&0.5539\\
+\bottomrule
+\end{tabular}\par}
+\note{耗时取中位数，范围为最小至最大值。AP 来自独立的五种子评价。深树组 ranger 返回逐树结果后再汇总，预测时间包含这部分开销。}
+
+在深树组，fru 的训练时间比 ranger 少 23.6\%。主设置下，自编森林与 sklearn RF 的测试 AP 均约 0.566。另以 5 次整段计时计入分箱、接口调用及预测，自编 32 箱森林的中位耗时为 0.326 秒，范围为 0.286 至 0.677 秒。分裂算法和计时范围均有差别，跨包耗时之比不能单独归因于 C++ 或 OpenMP。
+
+\plot{quality_time}{.94}{不同处理方法的耗时与排序表现。右图横线为均值上下各一个标准差。}
+\note{图中使用五种子实验，每次先加总外部重采样和训练时间，再取中位数。自编训练不含分箱。表 1 使用专门的三轮计时，两批中位数会有差异。}
+
+\subsection{分箱与排序精度}
+在单种子对照中，每个特征最多 8 箱时只有 7 个候选边界，测试 AP 为 0.5289。增加至 32 箱，AP 升至 0.5648；再加至 128 箱，AP 仅增至 0.5652。三者的 8 线程训练中位时间分别为 0.233、0.199 和 0.216 秒。箱数减少后，切点变少也会改变树的形状。此次 8 箱用时反而最长，仅凭候选边界的数量无法预测总耗时。
+
+按验证 AP 选出的 ranger Gini 与自编等权森林表现接近。固定种子 20261111，对测试集按类别配对自助抽样 1,000 次，两者 AP 之差为 0.0031，95\% 区间为 $[-0.0014,0.0072]$。区间包含零，且未计入重新训练的变异。
+
+\newpage
+\subsection{线程负载和并行收益}
+\looseness=-1 以相同树数的静态单线程训练时间为基准，每种调度和线程数组合测量 5 次。500 棵树时，静态单线程耗时 1.211 秒，8 线程动态调度耗时 0.219 秒，加速 5.52 倍，并行效率为 69.1\%。1,000 棵树时，对应耗时为 2.416 和 0.434 秒，加速 5.57 倍。R 进程的驻留内存快照分别约为 194 和 233--238 MiB，其中包括 R 对象与分配器缓存。
+\plot{parallel}{.89}{1,000 棵树的并行扩展与线程负载。右图为各次忙时差的中位数。}
+
+8 线程下，动态调度把最长忙时与平均忙时之差从 11.43 毫秒缩小到 1.51 毫秒，训练时间从 0.439 秒降到 0.434 秒。线程忙时差反映任务分配的均匀程度，不能直接当作等待时间。4 线程下，静态调度用时 0.676 秒，反而短于动态调度的 0.703 秒。任务领取本身需要时间，负载更均匀并不保证训练更快。
+\section{类别权重、概率与分类决策}
+\subsection{固定树结构后，叶概率的作用有多大}
+在相同的 32 箱实现中，先将分裂权重从 1 调至 3，叶节点仍输出原始比例。表 2 显示，召回率由 36.2\% 略降至 35.6\%。固定这些树，只将叶输出改为加权比例，召回率才升至 51.2\%。与等权森林相比，平均每次少漏判 198.6 人，同时多误报 262.2 人。按式（6）计算，净节省 $5\times198.6-262.2=730.8$ 个成本单位。
+
+\tablehead{自编森林的五种子比较。两种加权方案均取 $w=3$}
+{\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+方案 & 测试 AP & Brier & 召回率（\%） & $C(0.5)$ & $C(\hat\tau)$ & 调阈召回率（\%）\\
+\midrule
+等权 &0.5659&0.1339&36.2&4479.2&3278.2&70.4\\
+仅分裂加权 &0.5656&0.1337&35.6&4501.8&3299.0&71.0\\
+分裂与叶均加权 &0.5665&0.1465&51.2&3748.4&3287.6&71.2\\
+\bottomrule
+\end{tabular}\par}
+\note{第一列召回率按 0.5 判定，最后一列使用各自验证集选定的阈值。两列成本均在相同测试集上计算。三行测试 AP 的种子间标准差依次为 0.0015、0.0007、0.0007。}
+
+\looseness=-1 在阈值 0.5 下，分裂与叶均加权比等权节省了 16.3\% 的成本。分别优化阈值后，两者平均召回率相差不到 1 个百分点，加权森林的平均成本反而高出 9.4。五个种子中，加权版有两次成本较低、三次较高。结合 AP 仅提高 0.0006，固定阈值的收益主要来自判定范围扩大，加权森林并未稳定降低调阈后的成本。
+
+改变漏判代价后再选阈值，结果也会变。若漏判代价是误报的 2 倍，加权森林的平均测试成本为 1805.0，低于等权的 1816.8。若改为 10 倍，两者分别为 4184.2 和 4214.0。比较方法时应先确定代价比，只在同一代价假设下比较成本。
+
+\newpage
+\subsection{改变违约权重会发生什么}
+\plot{weight}{.91}{八组权重的敏感性分析。种子固定为 20261111，每组 500 棵树。}
+
+从 $w=1$ 增至 $w=5$，加权叶的召回率由 36.1\% 升到 57.6\%，精确率从 65.7\% 降至 50.6\%。同时，Brier 分数从 0.1339 升到 0.1626；保留未加权叶时，该分数始终在 0.1336 至 0.1340 附近。此处使用一个种子说明变化方向，不按测试曲线挑选权重。
+
+同一批自编实现的对照中，随机过采样、分裂与叶均加权、仅分裂加权的 8 线程训练中位时间依次为 0.295、0.197 和 0.198 秒。直接加权省去了扩充训练池的步骤，建树时间约少三分之一。这组计时使用相同的 C++ 内核，避免了跨软件比较时的接口差异。
+\subsection{与已有不平衡学习方法比较}
+\tablehead{各方法五次运行的平均表现。测试 AP 后列出种子间样本标准差}
+{\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+方法 & 验证 AP & 测试 AP & Brier & 召回率（\%） & $C(0.5)$ & $C(\hat\tau)$\\
+\midrule
+sklearn 标准森林&0.5765&$0.5659\pm0.0007$&0.1337&36.6&4439.8&3272.6\\
+全局类别加权&0.5786&$0.5676\pm0.0012$&0.1521&54.6&3611.2&3281.6\\
+逐树类别加权&0.5800&$0.5672\pm0.0012$&0.1522&54.5&3618.2&3274.8\\
+随机过采样&0.5775&$0.5650\pm0.0026$&0.1574&56.1&3563.2&3293.2\\
+固定欠采样&0.5702&$0.5568\pm0.0061$&0.1864&66.0&3322.4&3334.2\\
+SMOTE-NC&0.5587&$0.5459\pm0.0022$&0.1652&56.1&3635.8&3341.6\\
+BRF&0.5803&$0.5674\pm0.0009$&0.1710&61.2&3406.2&3254.0\\
+BRF 先验修正&0.5803&$0.5674\pm0.0009$&0.1343&29.6&4825.0&3247.6\\
+\midrule
+ranger Gini&0.5804&$0.5669\pm0.0007$&0.1335&36.5&4449.8&3284.8\\
+ranger Hellinger&0.5795&$0.5693\pm0.0009$&0.1332&36.1&4470.2&3282.6\\
+自编仅分裂加权&0.5768&$0.5656\pm0.0007$&0.1337&35.6&4501.8&3299.0\\
+自编分裂与叶均加权&0.5787&$0.5665\pm0.0007$&0.1465&51.2&3748.4&3287.6\\
+\bottomrule
+\end{tabular}\par}
+\note{召回率对应阈值 0.5。AP 越高越好，Brier 和成本越低越好。各模型的阈值按验证集成本单独确定。}
+
+固定欠采样的召回率最高，但 AP 的种子间标准差约为 BRF 的 6 倍。逐树重新抽样使更多非违约客户有机会参与训练。与自编加权叶方案相比，BRF 的召回率高 10.0 个百分点，原始 Brier 却高 0.0245。Hellinger 的测试 AP 为 0.5693，在表中最高，但其验证 AP 低于 Gini。不能按测试排名重新选模。
+
+
+
+\newpage
+\enlargethispage{8pt}
+\linespread{1.05}\selectfont
+\subsection{平衡抽样后的概率修正}
+
+
+\plot{reliability}{.735}{测试集可靠性图。种子为 20261111，各模型按分数分位数分为十组，点线为理想对角线。}
+
+修正后，BRF 的 Brier 从 0.1710 降至 0.1343。修正是严格单调的，因而保留排序与 AP。原分数 0.5 对应的修正概率为 0.221。若仍以 0.5 判定，召回率就从 61.2\% 降至 29.6\%。两组调阈成本的微小差别还受到等距阈值网格的影响。实际应用中仍需用独立数据检查概率与观测频率的吻合程度。
+\ctexset{section={beforeskip=8pt,afterskip=5pt}}
+\section{结论与局限}
+本文基于 Rcpp 和 OpenMP 实现了支持类别加权的直方图随机森林，并从计算效率和不平衡分类效果两个方面进行了实验分析。
+
+\looseness=-1 在计算效率方面，直方图分裂减少了候选切分点的搜索开销，树级并行进一步缩短了训练时间。在信用卡违约数据集上，8 线程动态调度相较于单线程实现获得了 5.52 倍的加速。在相同实验环境下，自编森林的核心训练耗时低于 ranger 和 scikit-learn 的标准随机森林，三者的测试 AP 接近。直接调整类别权重还可避免过采样带来的训练规模扩张。
+
+在不平衡分类方面，分别控制分裂权重和叶节点概率的实验表明，默认阈值下召回率的提高主要来自叶节点概率的改变，单独对分裂准则加权并未带来明显改善。与平衡随机森林、重采样及 Hellinger 分裂等方法相比，所实现的加权森林具有一定的计算效率优势，但在排序能力和误判成本上未表现出稳定优势。各模型分别调整分类阈值后，等权与加权森林的成本差异明显缩小，说明评价类别加权的效果时，应同时考虑概率估计和分类阈值的影响。
+
+本文的实验仍存在一定局限。直方图分箱可能损失部分有效切分信息，并行加速效果也受数据规模、硬件配置及线程调度开销影响。现有实验仅基于一个数据集和一次固定划分，且测试集已在课堂实验阶段使用，尚不足以判断不同类别比例和数据分布下各方法的表现。后续可在不同规模及不平衡程度的数据集上开展重复实验，进一步考察分箱精度、类别权重与概率校准对模型性能的影响。
+
+\begingroup
+\ctexset{section={beforeskip=7pt,afterskip=4pt}}
+\renewcommand{\refname}{参考文献}
+\linespread{1.0}\fontsize{8.5pt}{9.8pt}\selectfont
+\begin{thebibliography}{12}
+\setlength{\itemsep}{0.2pt}\setlength{\parskip}{0pt}
+\bibitem{breiman} Breiman L. \href{https://doi.org/10.1023/A:1010933404324}{Random Forests}. Machine Learning, 2001, 45: 5--32.
+\bibitem{uci} Yeh I. \href{https://doi.org/10.24432/C55S3H}{Default of Credit Card Clients}. UCI Machine Learning Repository, 2009. CC BY 4.0.
+\bibitem{chen} Chen C, Liaw A, Breiman L. \href{https://statistics.berkeley.edu/tech-reports/666}{Using Random Forest to Learn Imbalanced Data}. UC Berkeley, Technical Report 666, 2004.
+\bibitem{imblearn} imbalanced-learn. \href{https://imbalanced-learn.org/stable/references/generated/imblearn.ensemble.BalancedRandomForestClassifier.html}{BalancedRandomForestClassifier} and \href{https://imbalanced-learn.org/stable/references/generated/imblearn.over_sampling.SMOTENC.html}{SMOTENC}. API reference, version 0.14.
+\bibitem{faiz} \looseness=-1 Faiz N, Iftikhar S, Jan S, et al. \href{https://doi.org/10.1038/s41598-026-38320-1}{Pruning tree forest and re-sampling for class imbalanced problem}. Scientific Reports, 2026, 16: 8087.
+\bibitem{smote} Chawla N V, Bowyer K W, Hall L O, Kegelmeyer W P. \href{https://doi.org/10.1613/jair.953}{SMOTE: Synthetic Minority Over-sampling Technique}. Journal of Artificial Intelligence Research, 2002, 16: 321--357.
+\bibitem{sk} scikit-learn. \href{https://scikit-learn.org/1.7/modules/generated/sklearn.ensemble.RandomForestClassifier.html}{RandomForestClassifier}. API reference, version 1.7.
+\bibitem{hell} Cieslak D A, Hoens T R, Chawla N V, Kegelmeyer W P. \href{https://doi.org/10.1007/s10618-011-0222-1}{Hellinger distance decision trees are robust and skew-insensitive}. Data Mining and Knowledge Discovery, 2012, 24: 136--158.
+\bibitem{mayala} Mayala M, Wintenberger O, Tillier C, Dombry C. \href{https://doi.org/10.1214/26-EJS2536}{Infinite random forests for imbalanced classification tasks}. Electronic Journal of Statistics, 2026, 20: 2314--2365.
+\bibitem{collell} Collell G, Prelec D, Patil K R. \href{https://doi.org/10.1016/j.neucom.2017.08.035}{A simple plug-in bagging ensemble based on threshold-moving for classifying binary and multiclass imbalanced data}. Neurocomputing, 2018, 275: 330--340.
+\bibitem{ranger} Wright M N, Ziegler A. \href{https://doi.org/10.18637/jss.v077.i01}{ranger: A Fast Implementation of Random Forests for High Dimensional Data in C++ and R}. Journal of Statistical Software, 2017, 77(1): 1--17.
+\bibitem{fru} Kursa M B, Piwoński K P. \href{https://doi.org/10.1016/j.softx.2026.102918}{fru: Fast random forest implementation}. SoftwareX, 2026, 35: 102918.
+\end{thebibliography}
+\endgroup
+\end{document}
