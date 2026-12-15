@@ -7,7 +7,7 @@
 | 提交信息 | 内容 |
 |---|---|
 | GitHub 仓库 | [Yunqi-He/final-2026001406-2026001407](https://github.com/Yunqi-He/final-2026001406-2026001407) |
-| 实验代码 commit ID | [`cec448bdd7a98184574818f77304d06751bdd9e0`](https://github.com/Yunqi-He/final-2026001406-2026001407/commit/951d5fe44f382017ac6e29984a0d4498044a7f76) |
+| 实验代码 commit ID | [`cec448bdd7a98184574818f77304d06751bdd9e0`](https://github.com/Yunqi-He/final-2026001406-2026001407/commit/cec448bdd7a98184574818f77304d06751bdd9e0) |
 
 报告中各项结果对应的脚本和数据文件见[实验记录索引](#从报告定位实验记录)。
 
