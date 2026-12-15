@@ -1,0 +1,16 @@
+"method","seed","trial","threads","fit_seconds","rss_mib"
+"1. Standard RF (w1=1.0)",20261111,1,8,0.193167875,166.359375
+"1. Standard RF (w1=1.0)",20261111,2,8,0.193165875,169.28125
+"1. Standard RF (w1=1.0)",20261111,3,8,0.193404459,170.671875
+"2. Oversampling 1:1 (n=28,036)",20261111,1,8,0.293454708,186.328125
+"2. Oversampling 1:1 (n=28,036)",20261111,2,8,0.294698083,186.90625
+"2. Oversampling 1:1 (n=28,036)",20261111,3,8,0.296152833,187.046875
+"3. Weighted Gini + Weighted Leaf (w1=3)",20261111,1,8,0.196073667,186.265625
+"3. Weighted Gini + Weighted Leaf (w1=3)",20261111,2,8,0.196897125,186.265625
+"3. Weighted Gini + Weighted Leaf (w1=3)",20261111,3,8,0.196606625,186.265625
+"4. Weighted Gini + Unweighted Leaf (w1=3)",20261111,1,8,0.197592208,204.640625
+"4. Weighted Gini + Unweighted Leaf (w1=3)",20261111,2,8,0.197628792,204.640625
+"4. Weighted Gini + Unweighted Leaf (w1=3)",20261111,3,8,0.198028459,204.640625
+"5. Weighted Gini + Unweighted Leaf (w1=3.5)",20261111,1,8,0.197412792,210.9375
+"5. Weighted Gini + Unweighted Leaf (w1=3.5)",20261111,2,8,0.198558667,210.9375
+"5. Weighted Gini + Unweighted Leaf (w1=3.5)",20261111,3,8,0.198877917,210.9375
